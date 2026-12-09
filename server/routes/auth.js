@@ -2,9 +2,25 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const prisma = require("../lib/prisma");
 
 const router = express.Router();
+
+// Generate unique internal Staff ID
+async function generateStaffNumber() {
+  let staffNumber;
+
+  while (true) {
+    staffNumber = `SM-COORD-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+
+    const existing = await prisma.user.findUnique({
+      where: { staffNumber }
+    });
+
+    if (!existing) return staffNumber;
+  }
+}
 
 // STUDENT AND COORDINATOR REGISTRATION
 router.post("/register", async (req, res) => {
@@ -40,7 +56,7 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    if (role === "STUDENT" && !matricNumber) {
+    if (role === "STUDENT" && !matricNumber?.trim()) {
       return res.status(400).json({
         success: false,
         message: "Matriculation number is required for students."
@@ -48,12 +64,13 @@ router.post("/register", async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    const normalizedMatric = matricNumber?.trim() || null;
 
-    const existingUser = await prisma.user.findUnique({
+    const existingEmail = await prisma.user.findUnique({
       where: { email: normalizedEmail }
     });
 
-    if (existingUser) {
+    if (existingEmail) {
       return res.status(409).json({
         success: false,
         message: "An account with this email already exists."
@@ -73,7 +90,7 @@ router.post("/register", async (req, res) => {
 
     if (role === "STUDENT") {
       const existingMatric = await prisma.user.findUnique({
-        where: { matricNumber }
+        where: { matricNumber: normalizedMatric }
       });
 
       if (existingMatric) {
@@ -86,13 +103,19 @@ router.post("/register", async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 12);
 
+    // Automatically generate an internal ID for coordinators
+    const staffNumber = role === "COORDINATOR"
+      ? await generateStaffNumber()
+      : null;
+
     const user = await prisma.user.create({
       data: {
         fullName: fullName.trim(),
         email: normalizedEmail,
         password: hashedPassword,
-        phone: phone || null,
-        matricNumber: role === "STUDENT" ? matricNumber.trim() : null,
+        phone: phone?.trim() || null,
+        matricNumber: role === "STUDENT" ? normalizedMatric : null,
+        staffNumber,
         role,
         departmentId,
         accountStatus: role === "STUDENT" ? "APPROVED" : "PENDING"
@@ -101,9 +124,13 @@ router.post("/register", async (req, res) => {
         id: true,
         fullName: true,
         email: true,
+        phone: true,
+        matricNumber: true,
+        staffNumber: true,
         role: true,
         accountStatus: true,
-        departmentId: true
+        departmentId: true,
+        department: true
       }
     });
 
@@ -111,7 +138,7 @@ router.post("/register", async (req, res) => {
       success: true,
       message: role === "STUDENT"
         ? "Student account created successfully."
-        : "Coordinator registration submitted. Await Admin approval.",
+        : "Coordinator registration submitted. Your internal Staff ID has been generated. Await Admin approval.",
       user
     });
 
@@ -124,7 +151,6 @@ router.post("/register", async (req, res) => {
     });
   }
 });
-
 
 // LOGIN
 router.post("/login", async (req, res) => {
@@ -139,27 +165,11 @@ router.post("/login", async (req, res) => {
     }
 
     const user = await prisma.user.findUnique({
-      where: {
-        email: email.trim().toLowerCase()
-      },
-      include: {
-        department: true
-      }
+      where: { email: email.trim().toLowerCase() },
+      include: { department: true }
     });
 
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password."
-      });
-    }
-
-    const passwordMatches = await bcrypt.compare(
-      password,
-      user.password
-    );
-
-    if (!passwordMatches) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password."
@@ -183,10 +193,7 @@ router.post("/login", async (req, res) => {
     }
 
     const token = jwt.sign(
-      {
-        userId: user.id,
-        role: user.role
-      },
+      { userId: user.id, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
@@ -199,6 +206,9 @@ router.post("/login", async (req, res) => {
         id: user.id,
         fullName: user.fullName,
         email: user.email,
+        phone: user.phone,
+        matricNumber: user.matricNumber,
+        staffNumber: user.staffNumber,
         role: user.role,
         departmentId: user.departmentId,
         department: user.department

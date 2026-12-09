@@ -37,6 +37,7 @@ model User {
   password      String
   phone         String?
   matricNumber  String?                @unique
+  staffNumber   String?                @unique
   role          UserRole               @default(STUDENT)
   accountStatus AccountStatus          @default(APPROVED)
   departmentId  String?
