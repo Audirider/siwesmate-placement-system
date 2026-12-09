@@ -1,11 +1,10 @@
+
 {
   "name": "server",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "SIWESMate Backend",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "postinstall": "prisma skills sync || exit 0",
     "start": "node server.js",
     "dev": "node server.js",
     "create-admin": "node scripts/create-admin.js"
@@ -13,7 +12,8 @@
   "keywords": [],
   "type": "commonjs",
   "dependencies": {
-    "@prisma/client": "^6.19.3",
+    "@prisma/client": "6.19.3",
+    "prisma": "6.19.3",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -22,12 +22,12 @@
     "multer": "^2.5.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14",
-    "prisma": "^6.19.3"
-  },
-  "allowScripts": {
-    "@prisma/client@6.19.3": true,
-    "prisma@6.19.3": true,
-    "@prisma/engines@6.19.3": true
+    "nodemon": "^3.1.14"
   }
+,
+"allowScripts": {
+  "@prisma/client@6.19.3": true,
+  "prisma@6.19.3": true,
+  "@prisma/engines@6.19.3": true
+}
 }
