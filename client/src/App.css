@@ -149,3 +149,25 @@ td strong { color: #202b40; }
 .approve-btn:hover {
   background: #d0f1df;
 }
+
+
+.error-message {
+  color: #dc4545;
+  background: #fff0f0;
+  border: 1px solid #ffd0d0;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.action-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
