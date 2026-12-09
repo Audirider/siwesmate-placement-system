@@ -1,3 +1,4 @@
+
 const path = require("path");
 const fs = require("fs");
 const express = require("express");
@@ -41,7 +42,10 @@ router.get("/organizations", async (req, res) => {
     res.json({ success: true, organizations });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, message: "Could not load organizations." });
+    res.status(500).json({
+      success: false,
+      message: "Could not load organizations."
+    });
   }
 });
 
@@ -78,7 +82,10 @@ router.post("/organizations", async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, message: "Could not add organization." });
+    res.status(500).json({
+      success: false,
+      message: "Could not add organization."
+    });
   }
 });
 
@@ -106,10 +113,16 @@ router.delete("/organizations/:id", async (req, res) => {
       where: { id: organization.id }
     });
 
-    res.json({ success: true, message: "Organization deleted." });
+    res.json({
+      success: true,
+      message: "Organization deleted."
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, message: "Could not delete organization." });
+    res.status(500).json({
+      success: false,
+      message: "Could not delete organization."
+    });
   }
 });
 
@@ -121,7 +134,9 @@ router.get("/applications", async (req, res) => {
 
     const applications = await prisma.placementApplication.findMany({
       where: {
-        student: { departmentId: coordinator.departmentId }
+        student: {
+          departmentId: coordinator.departmentId
+        }
       },
       include: {
         student: {
@@ -130,7 +145,12 @@ router.get("/applications", async (req, res) => {
             fullName: true,
             email: true,
             phone: true,
-            matricNumber: true
+            matricNumber: true,
+            department: {
+              select: {
+                name: true
+              }
+            }
           }
         },
         organization: true
@@ -138,10 +158,16 @@ router.get("/applications", async (req, res) => {
       orderBy: { createdAt: "desc" }
     });
 
-    res.json({ success: true, applications });
+    res.json({
+      success: true,
+      applications
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, message: "Could not load applications." });
+    res.status(500).json({
+      success: false,
+      message: "Could not load applications."
+    });
   }
 });
 
@@ -170,7 +196,9 @@ router.patch("/applications/:id/review", async (req, res) => {
     const application = await prisma.placementApplication.findFirst({
       where: {
         id: req.params.id,
-        student: { departmentId: coordinator.departmentId }
+        student: {
+          departmentId: coordinator.departmentId
+        }
       }
     });
 
@@ -192,7 +220,9 @@ router.patch("/applications/:id/review", async (req, res) => {
       where: { id: application.id },
       data: {
         status,
-        reviewReason: status === "REJECTED" ? reviewReason.trim() : null,
+        reviewReason: status === "REJECTED"
+          ? reviewReason.trim()
+          : null,
         reviewedAt: new Date()
       }
     });
@@ -204,10 +234,12 @@ router.patch("/applications/:id/review", async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, message: "Could not review application." });
+    res.status(500).json({
+      success: false,
+      message: "Could not review application."
+    });
   }
 });
-
 
 // VIEW ACCEPTANCE LETTER — COORDINATOR'S DEPARTMENT ONLY
 router.get("/applications/:id/acceptance-letter", async (req, res) => {
@@ -224,7 +256,7 @@ router.get("/applications/:id/acceptance-letter", async (req, res) => {
       }
     });
 
-    if (!application) {
+    if (!application || !application.acceptanceLetter) {
       return res.status(404).json({
         success: false,
         message: "Application or acceptance letter not found."
@@ -232,6 +264,7 @@ router.get("/applications/:id/acceptance-letter", async (req, res) => {
     }
 
     const filename = path.basename(application.acceptanceLetter);
+
     const filePath = path.join(
       __dirname,
       "../uploads/acceptance-letters",
@@ -256,4 +289,3 @@ router.get("/applications/:id/acceptance-letter", async (req, res) => {
 });
 
 module.exports = router;
-

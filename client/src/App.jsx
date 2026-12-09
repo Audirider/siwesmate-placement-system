@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Building2, FileText, Users, LogOut, Plus,
@@ -523,6 +522,7 @@ function App() {
           <div>
             <strong>{user.fullName}</strong>
             <small>{displayRole}</small>
+            {user.staffNumber && <small className="profile-id">{user.staffNumber}</small>}
           </div>
         </div>
 
@@ -604,6 +604,22 @@ function App() {
           {/* DASHBOARD */}
           {page === "Dashboard" && (
             <>
+              {role === "ADMIN" && (
+                <section className="panel admin-profile-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h3>Administrator profile</h3>
+                      <p className="muted">Your SIWESMate administrator identification details.</p>
+                    </div>
+                  </div>
+                  <div className="admin-profile-grid">
+                    <div><small>Full name</small><strong>{user.fullName || "—"}</strong></div>
+                    <div><small>Department</small><strong>{user.department?.name || "—"}</strong></div>
+                    <div><small>Email address</small><strong>{user.email || "—"}</strong></div>
+                    <div><small>Internal Staff ID</small><strong>{user.staffNumber || "Not assigned"}</strong></div>
+                  </div>
+                </section>
+              )}
               <div className="stats-grid">
                 {(role === "STUDENT"
                   ? [
@@ -981,7 +997,10 @@ function ApplicationsTable({
           <thead>
             <tr>
               <th>Organization</th>
-              {review && <th>Student / Matric</th>}
+              {review && <th>Student name</th>}
+              {review && <th>Matric number</th>}
+              {review && <th>Department</th>}
+              {review && <th>Phone number</th>}
               <th>Type</th>
               <th>Date</th>
               <th>Status</th>
@@ -1000,10 +1019,12 @@ function ApplicationsTable({
                 </td>
 
                 {review && (
-                  <td>
-                    {app.student?.fullName}
-                    <small className="table-sub">{app.student?.matricNumber}</small>
-                  </td>
+                  <>
+                    <td>{app.student?.fullName || "—"}</td>
+                    <td>{app.student?.matricNumber || "—"}</td>
+                    <td>{app.student?.department?.name || "—"}</td>
+                    <td>{app.student?.phone || "—"}</td>
+                  </>
                 )}
 
                 <td>{app.organizationType === "SELF_FOUND" ? "Self-found" : "Recommended"}</td>
@@ -1035,7 +1056,7 @@ function ApplicationsTable({
 
             {applications.length === 0 && (
               <tr>
-                <td colSpan={review ? 7 : 5} className="empty">
+                <td colSpan={review ? 10 : 5} className="empty">
                   No applications found.
                 </td>
               </tr>
